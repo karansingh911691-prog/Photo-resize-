@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocTool Pro — Photo & PDF Utility Toolkit</title>
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- PDF.js (v3.11.174) via cdnjs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  
+  <!-- jsPDF (v2.5.1) via cdnjs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle animations and scrollbar polish */
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tab-panel {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .dropzone-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+      transform: scale(1.01);
+    }
+
+    /* Hide scrollbar for tab strip on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">DocTool <span class="text-indigo-600">Pro</span></h1>
+          <p class="text-xs text-slate-500 font-medium">Photo Resize, PDF Compress &amp; Unlock</p>
+        </div>
+      </div>
+
+      <!-- Privacy Badge -->
+      <div class="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-full text-xs font-medium self-start sm:self-auto">
+        <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+        <span>100% Safe — Aapki files aapke phone/computer se bahar nahi jaati</span>
+      </div>
+    </div>
+
+    <!-- Responsive Tab Navigation -->
+    <div class="max-w-5xl mx-auto px-4">
+      <nav class="flex gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0" aria-label="Tools">
+        <button data-tab="photo" class="tab-btn active-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-700 whitespace-nowrap transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          Photo Resize
+        </button>
+
+        <button data-tab="pdf-compress" class="tab-btn flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+          </svg>
+          PDF Compress
+        </button>
+
+        <button data-tab="pdf-unlock" class="tab-btn flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+          </svg>
+          Unlock PDF
+        </button>
+
+        <button data-tab="photo-to-pdf" class="tab-btn flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          Photo to PDF
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: PHOTO RESIZE & COMPRESS                               -->
+    <!-- ============================================================ -->
+    <section id="panel-photo" class="tab-panel">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+        <div class="mb-5">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Photo Resize &amp; Compress</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Image ka size (Width/Height) badlein aur exact KB ya MB me compress karein.</p>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="photo-dropzone" class="relative border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/40 transition-all">
+          <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          <div class="mx-auto w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">File chunein ya yahan drag karein</p>
+          <p class="text-xs text-slate-500 mt-1">JPG, PNG, WebP supported</p>
+        </div>
+
+        <!-- Photo Controls & Preview -->
+        <div id="photo-workspace" class="hidden mt-6 space-y-6">
+          <!-- Original File Stats -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+            <div class="min-w-0">
+              <p id="photo-orig-name" class="text-sm font-semibold text-slate-800 truncate max-w-xs sm:max-w-md"></p>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Original: <span id="photo-orig-dim" class="font-medium text-slate-700"></span> &bull;
+                Size: <span id="photo-orig-size" class="font-semibold text-indigo-600"></span>
+              </p>
+            </div>
+            <button id="photo-reset-btn" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-1.5 rounded-lg hover:bg-rose-50 transition">
+              Dusri file chunein
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Settings Panel -->
+            <div class="lg:col-span-5 space-y-5">
+              <!-- Resize Dimensions -->
+              <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Dimensions (px)</label>
+                  <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="photo-lock-ratio" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+                    Aspect Ratio Lock
+                  </label>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">Width (px)</label>
+                    <input type="number" id="photo-width" min="1" max="10000" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">Height (px)</label>
+                    <input type="number" id="photo-height" min="1" max="10000" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Target Size Input -->
+              <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Target size (KB/MB) — Optional</label>
+                <div class="flex gap-2">
+                  <input type="number" id="photo-target-size" min="5" step="any" placeholder="e.g. 50" class="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <select id="photo-target-unit" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="KB">KB</option>
+                    <option value="MB">MB</option>
+                  </select>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-photo-preset="20" class="photo-preset px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">20 KB</button>
+                  <button type="button" data-photo-preset="50" class="photo-preset px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">50 KB</button>
+                  <button type="button" data-photo-preset="100" class="photo-preset px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">100 KB</button>
+                  <button type="button" data-photo-preset="200" class="photo-preset px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">200 KB</button>
+                  <button type="button" data-photo-preset="500" class="photo-preset px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">500 KB</button>
+                </div>
+                <p class="text-[11px] text-slate-500">Agar target size khali hai to neeche wala Quality slider use hoga.</p>
+              </div>
+
+              <!-- Quality Slider & Format -->
+              <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-4">
+                <div>
+                  <div class="flex justify-between items-center mb-1.5">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-600">Quality</label>
+                    <span id="photo-quality-val" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">85%</span>
+                  </div>
+                  <input type="range" id="photo-quality" min="10" max="100" value="85" class="w-full accent-indigo-600 cursor-pointer" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Output Format</label>
+                  <select id="photo-format" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="image/jpeg">JPEG (Best for compression)</option>
+                    <option value="image/webp">WebP (Smallest size)</option>
+                    <option value="image/png">PNG (Lossless)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Action Button -->
+              <button id="photo-process-btn" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-sm shadow-indigo-200 transition flex items-center justify-center gap-2">
+                <span>Compress &amp; Resize karein</span>
+              </button>
+            </div>
+
+            <!-- Live Preview & Download -->
+            <div class="lg:col-span-7 flex flex-col">
+              <div class="flex-1 bg-slate-100 border border-slate-200 rounded-2xl p-4 flex items-center justify-center min-h-[260px] overflow-hidden relative">
+                <img id="photo-preview-img" src="" alt="Preview" class="max-h-[340px] max-w-full rounded-lg shadow-sm object-contain" />
+                <div id="photo-spinner" class="hidden absolute inset-0 bg-white/80 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2">
+                  <div class="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+                  <span class="text-xs font-semibold text-slate-700">Processing...</span>
+                </div>
+              </div>
+
+              <!-- Result Summary -->
+              <div id="photo-result-bar" class="hidden mt-4 bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Final Output</p>
+                  <p class="text-sm font-bold text-slate-900 mt-0.5">
+                    <span id="photo-final-size" class="text-emerald-700"></span>
+                    <span class="text-slate-400 mx-1.5">&bull;</span>
+                    <span id="photo-final-dim" class="font-medium text-slate-600"></span>
+                  </p>
+                  <p id="photo-final-diff" class="text-xs text-emerald-700 mt-0.5"></p>
+                </div>
+                <button id="photo-download-btn" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                  Download karein
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: PDF COMPRESS                                          -->
+    <!-- ============================================================ -->
+    <section id="panel-pdf-compress" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+        <div class="mb-5">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">PDF Compress</h2>
+          <p class="text-sm text-slate-500 mt-0.5">PDF file ko apni pasand ke KB ya MB size me chhota karein.</p>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="pdfc-dropzone" class="relative border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/40 transition-all">
+          <input type="file" id="pdfc-input" accept="application/pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          <div class="mx-auto w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">PDF file chunein ya yahan drag karein</p>
+          <p class="text-xs text-slate-500 mt-1">Only .PDF files</p>
+        </div>
+
+        <!-- PDF Compress Workspace -->
+        <div id="pdfc-workspace" class="hidden mt-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+            <div class="min-w-0">
+              <p id="pdfc-orig-name" class="text-sm font-semibold text-slate-800 truncate max-w-xs sm:max-w-md"></p>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Size: <span id="pdfc-orig-size" class="font-semibold text-indigo-600"></span> &bull;
+                Pages: <span id="pdfc-page-count" class="font-semibold text-slate-700"></span>
+              </p>
+            </div>
+            <button id="pdfc-reset-btn" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-1.5 rounded-lg hover:bg-rose-50 transition">
+              Dusri file chunein
+            </button>
+          </div>
+
+          <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Target size (KB/MB)</label>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="flex flex-1 gap-2">
+                <input type="number" id="pdfc-target-size" min="20" step="any" value="200" class="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <select id="pdfc-target-unit" class="px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="KB">KB</option>
+                  <option value="MB">MB</option>
+                </select>
+              </div>
+              <button id="pdfc-start-btn" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition shrink-0">
+                Compress PDF karein
+              </button>
+            </div>
+
+            <!-- Preset Buttons -->
+            <div class="flex flex-wrap gap-2">
+              <span class="text-xs text-slate-500 self-center mr-1">Quick presets:</span>
+              <button type="button" data-val="100" data-unit="KB" class="pdfc-preset px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">100 KB</button>
+              <button type="button" data-val="200" data-unit="KB" class="pdfc-preset px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">200 KB</button>
+              <button type="button" data-val="500" data-unit="KB" class="pdfc-preset px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">500 KB</button>
+              <button type="button" data-val="1" data-unit="MB" class="pdfc-preset px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">1 MB</button>
+              <button type="button" data-val="2" data-unit="MB" class="pdfc-preset px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-indigo-400 hover:text-indigo-600 transition">2 MB</button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="pdfc-progress-wrap" class="hidden space-y-2">
+            <div class="flex justify-between text-xs font-semibold text-slate-600">
+              <span id="pdfc-progress-label">Compressing pages...</span>
+              <span id="pdfc-progress-pct">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="pdfc-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Result Card -->
+          <div id="pdfc-result" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Compression Complete</p>
+              <p class="text-sm font-bold text-slate-900 mt-0.5">
+                Final Size: <span id="pdfc-final-size" class="text-emerald-700"></span>
+                <span class="text-xs font-medium text-slate-600 ml-1" id="pdfc-final-diff"></span>
+              </p>
+            </div>
+            <button id="pdfc-download-btn" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              Download karein
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: UNLOCK PDF (PASSWORD REMOVER)                         -->
+    <!-- ============================================================ -->
+    <section id="panel-pdf-unlock" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+        <div class="mb-5">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">PDF Password Remover (Unlock PDF)</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Apni locked PDF ka current password daal kar password hamesha ke liye hatayein.</p>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="unlock-dropzone" class="relative border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/40 transition-all">
+          <input type="file" id="unlock-input" accept="application/pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          <div class="mx-auto w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">Password-protected PDF chunein</p>
+          <p class="text-xs text-slate-500 mt-1">Only .PDF files</p>
+        </div>
+
+        <!-- Unlock Workspace -->
+        <div id="unlock-workspace" class="hidden mt-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+            <div class="min-w-0">
+              <p id="unlock-orig-name" class="text-sm font-semibold text-slate-800 truncate max-w-xs sm:max-w-md"></p>
+              <p class="text-xs text-slate-500 mt-0.5">Size: <span id="unlock-orig-size" class="font-semibold text-indigo-600"></span></p>
+            </div>
+            <button id="unlock-reset-btn" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-1.5 rounded-lg hover:bg-rose-50 transition">
+              Dusri file chunein
+            </button>
+          </div>
+
+          <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+            <label for="unlock-password" class="block text-xs font-bold uppercase tracking-wider text-slate-600">Current PDF Password</label>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <input type="password" id="unlock-password" placeholder="PDF ka password yahan dalein" class="w-full px-3.5 py-2.5 pr-11 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="button" id="unlock-toggle-pwd" aria-label="Show or hide password" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+                  <svg id="unlock-eye-open" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                  <svg id="unlock-eye-closed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                  </svg>
+                </button>
+              </div>
+              <button id="unlock-start-btn" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition shrink-0">
+                Password Hatayein
+              </button>
+            </div>
+            <p id="unlock-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg"></p>
+          </div>
+
+          <!-- Progress -->
+          <div id="unlock-progress-wrap" class="hidden space-y-2">
+            <div class="flex justify-between text-xs font-semibold text-slate-600">
+              <span id="unlock-progress-label">Decrypting PDF...</span>
+              <span id="unlock-progress-pct">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="unlock-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Unlocked Result -->
+          <div id="unlock-result" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Unlocked Successfully</p>
+              <p class="text-sm font-bold text-slate-900 mt-0.5">
+                Ab is PDF par koi password nahi hai. (<span id="unlock-final-pages"></span> pages)
+              </p>
+            </div>
+            <button id="unlock-download-btn" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              Download Unlocked PDF
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: PHOTO TO PDF                                          -->
+    <!-- ============================================================ -->
+    <section id="panel-photo-to-pdf" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+        <div class="mb-5">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Photo to PDF</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Ek ya zyada photos ko jodkar ek single PDF file banayein.</p>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="p2p-dropzone" class="relative border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/40 transition-all">
+          <input type="file" id="p2p-input" accept="image/jpeg,image/png,image/webp" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          <div class="mx-auto w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">Photos chunein ya yahan drag karein (Multiple allowed)</p>
+          <p class="text-xs text-slate-500 mt-1">JPG, PNG, WebP supported</p>
+        </div>
+
+        <!-- Image List & Options -->
+        <div id="p2p-workspace" class="hidden mt-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-bold text-slate-800">Selected Images (<span id="p2p-count">0</span>)</p>
+            <button id="p2p-clear-btn" class="text-xs font-semibold text-rose-600 hover:underline">Sab hatayein</button>
+          </div>
+
+          <div id="p2p-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+
+          <!-- Conversion Options -->
+          <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Page Size</label>
+              <select id="p2p-page-size" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="a4">A4 (Standard Print)</option>
+                <option value="fit">Fit to Image</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Target Size (Optional)</label>
+              <div class="flex gap-2">
+                <input type="number" id="p2p-target-size" min="20" step="any" placeholder="e.g. 500" class="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <select id="p2p-target-unit" class="px-2.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="KB">KB</option>
+                  <option value="MB">MB</option>
+                </select>
+              </div>
+            </div>
+            <button id="p2p-convert-btn" class="w-full py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              PDF Banayein &amp; Download
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-5xl mx-auto px-4 py-4 text-center text-xs text-slate-500">
+      DocTool Pro &bull; Client-side processing powered by HTML5 Canvas, PDF.js &amp; jsPDF.
+    </div>
+  </footer>
+
+  <!-- ============================================================ -->
+  <!-- APPLICATION JAVASCRIPT                                       -->
+  <!-- ============================================================ -->
+  <script>
+    // Configure PDF.js worker from reliable CDN
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // ------------------------------------------------------------
+    // Shared Utility Functions
+    // ------------------------------------------------------------
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 KB';
+      if (bytes < 1024 * 1024) {
+        return (bytes / 1024).toFixed(1) + ' KB';
+      }
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function toBytes(value, unit) {
+      const num = parseFloat(value);
+      if (isNaN(num) || num <= 0) return null;
+      return unit === 'MB' ? num * 1024 * 1024 : num * 1024;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function setupDropzone(dropzoneEl, onFiles) {
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropzoneEl.addEventListener(evt, e => {
+          e.preventDefault();
+          dropzoneEl.classList.add('dropzone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropzoneEl.addEventListener(evt, e => {
+          e.preventDefault();
+          dropzoneEl.classList.remove('dropzone-active');
+        });
+      });
+      dropzoneEl.addEventListener('drop', e => {
+        if (e.dataTransfer && e.dataTransfer.files.length) {
+          onFiles(e.dataTransfer.files);
+        }
+      });
+    }
+
+    function canvasToBlob(canvas, mimeType, quality) {
+      return new Promise(resolve => {
+        canvas.toBlob(blob => resolve(blob), mimeType, quality);
+      });
+    }
+
+    // ------------------------------------------------------------
+    // Tab Switching Logic
+    // ------------------------------------------------------------
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => {
+          b.classList.remove('border-indigo-600', 'text-indigo-700');
+          b.classList.add('border-transparent', 'text-slate-500');
+        });
+        btn.classList.add('border-indigo-600', 'text-indigo-700');
+        btn.classList.remove('border-transparent', 'text-slate-500');
+
+        tabPanels.forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `panel-${target}`);
+        });
+      });
+    });
+
+    // ------------------------------------------------------------
+    // TAB 1: Photo Resize & Compress
+    // ------------------------------------------------------------
+    const photoState = {
+      file: null,
+      img: null,
+      aspectRatio: 1,
+      compressedBlob: null,
+    };
+
+    const photoDropzone = document.getElementById('photo-dropzone');
+    const photoInput = document.getElementById('photo-input');
+    const photoWorkspace = document.getElementById('photo-workspace');
+    const photoWidth = document.getElementById('photo-width');
+    const photoHeight = document.getElementById('photo-height');
+    const photoLockRatio = document.getElementById('photo-lock-ratio');
+    const photoQuality = document.getElementById('photo-quality');
+    const photoQualityVal = document.getElementById('photo-quality-val');
+    const photoFormat = document.getElementById('photo-format');
+    const photoTargetSize = document.getElementById('photo-target-size');
+    const photoTargetUnit = document.getElementById('photo-target-unit');
+    const photoPreviewImg = document.getElementById('photo-preview-img');
+    const photoSpinner = document.getElementById('photo-spinner');
+    const photoResultBar = document.getElementById('photo-result-bar');
+
+    function handlePhotoFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Kripya sahi image file (JPG, PNG, WebP) chunein.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          photoState.file = file;
+          photoState.img = img;
+          photoState.aspectRatio = img.width / img.height;
+          photoState.compressedBlob = null;
+
+          document.getElementById('photo-orig-name').textContent = file.name;
+          document.getElementById('photo-orig-dim').textContent = `${img.width} × ${img.height} px`;
+          document.getElementById('photo-orig-size').textContent = formatBytes(file.size);
+
+          photoWidth.value = img.width;
+          photoHeight.value = img.height;
+          photoPreviewImg.src = e.target.result;
+          photoResultBar.classList.add('hidden');
+          photoDropzone.classList.add('hidden');
+          photoWorkspace.classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    photoInput.addEventListener('change', e => handlePhotoFile(e.target.files[0]));
+    setupDropzone(photoDropzone, files => handlePhotoFile(files[0]));
+
+    document.getElementById('photo-reset-btn').addEventListener('click', () => {
+      photoInput.value = '';
+      photoWorkspace.classList.add('hidden');
+      photoDropzone.classList.remove('hidden');
+      photoState.file = null;
+    });
+
+    photoWidth.addEventListener('input', () => {
+      if (photoLockRatio.checked && photoState.aspectRatio) {
+        const w = parseInt(photoWidth.value, 10);
+        if (w > 0) photoHeight.value = Math.max(1, Math.round(w / photoState.aspectRatio));
+      }
+    });
+
+    photoHeight.addEventListener('input', () => {
+      if (photoLockRatio.checked && photoState.aspectRatio) {
+        const h = parseInt(photoHeight.value, 10);
+        if (h > 0) photoWidth.value = Math.max(1, Math.round(h * photoState.aspectRatio));
+      }
+    });
+
+    photoQuality.addEventListener('input', () => {
+      photoQualityVal.textContent = photoQuality.value + '%';
+    });
+
+    document.querySelectorAll('.photo-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        photoTargetSize.value = btn.dataset.photoPreset;
+        photoTargetUnit.value = 'KB';
+      });
+    });
+
+    document.getElementById('photo-process-btn').addEventListener('click', async () => {
+      if (!photoState.img) return;
+      photoSpinner.classList.remove('hidden');
+
+      try {
+        let w = Math.max(1, parseInt(photoWidth.value, 10) || photoState.img.width);
+        let h = Math.max(1, parseInt(photoHeight.value, 10) || photoState.img.height);
+        const mime = photoFormat.value;
+        const targetBytes = toBytes(photoTargetSize.value, photoTargetUnit.value);
+        let quality = parseInt(photoQuality.value, 10) / 100;
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        function draw(width, height) {
+          canvas.width = width;
+          canvas.height = height;
+          if (mime === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+          }
+          ctx.drawImage(photoState.img, 0, 0, width, height);
+        }
+
+        draw(w, h);
+        let bestBlob = null;
+
+        if (targetBytes && mime !== 'image/png') {
+          // Binary search quality first to hit target size
+          let low = 0.05;
+          let high = 0.98;
+          for (let i = 0; i < 8; i++) {
+            const mid = (low + high) / 2;
+            const blob = await canvasToBlob(canvas, mime, mid);
+            if (blob.size <= targetBytes) {
+              bestBlob = blob;
+              low = mid;
+            } else {
+              high = mid;
+            }
+          }
+          // If still larger than target at minimum quality, downscale dimensions
+          if (!bestBlob) {
+            let scale = 0.85;
+            for (let attempt = 0; attempt < 6; attempt++) {
+              const nw = Math.max(16, Math.round(w * scale));
+              const nh = Math.max(16, Math.round(h * scale));
+              draw(nw, nh);
+              const blob = await canvasToBlob(canvas, mime, 0.45);
+              bestBlob = blob;
+              w = nw;
+              h = nh;
+              if (blob.size <= targetBytes) break;
+              scale *= 0.82;
+            }
+          }
+        } else {
+          bestBlob = await canvasToBlob(canvas, mime, quality);
+        }
+
+        photoState.compressedBlob = bestBlob;
+        const previewUrl = URL.createObjectURL(bestBlob);
+        photoPreviewImg.src = previewUrl;
+
+        document.getElementById('photo-final-size').textContent = formatBytes(bestBlob.size);
+        document.getElementById('photo-final-dim').textContent = `${w} × ${h} px`;
+
+        const savedPct = Math.round((1 - bestBlob.size / photoState.file.size) * 100);
+        document.getElementById('photo-final-diff').textContent =
+          savedPct >= 0
+            ? `${savedPct}% chhota ho gaya (Saved ${formatBytes(photoState.file.size - bestBlob.size)})`
+            : `Size original se ${Math.abs(savedPct)}% bada hai`;
+
+        photoResultBar.classList.remove('hidden');
+        showToast('Photo successfully process ho gayi!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Image process karne me error aaya.', 'error');
+      } finally {
+        photoSpinner.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('photo-download-btn').addEventListener('click', () => {
+      if (!photoState.compressedBlob) return;
+      const extMap = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' };
+      const ext = extMap[photoFormat.value] || 'jpg';
+      const baseName = photoState.file.name.replace(/\.[^/.]+$/, '');
+      downloadBlob(photoState.compressedBlob, `${baseName}-doctool.${ext}`);
+    });
+
+    // ------------------------------------------------------------
+    // TAB 2: PDF Compress
+    // ------------------------------------------------------------
+    const pdfcState = { file: null, arrayBuffer: null, numPages: 0, outputBlob: null };
+    const pdfcDropzone = document.getElementById('pdfc-dropzone');
+    const pdfcInput = document.getElementById('pdfc-input');
+    const pdfcWorkspace = document.getElementById('pdfc-workspace');
+
+    async function handlePdfcFile(file) {
+      if (!file || file.type !== 'application/pdf') {
+        showToast('Kripya sahi PDF file chunein.', 'error');
+        return;
+      }
+      try {
+        const buffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buffer.slice(0) }).promise;
+        pdfcState.file = file;
+        pdfcState.arrayBuffer = buffer;
+        pdfcState.numPages = pdf.numPages;
+        pdfcState.outputBlob = null;
+
+        document.getElementById('pdfc-orig-name').textContent = file.name;
+        document.getElementById('pdfc-orig-size').textContent = formatBytes(file.size);
+        document.getElementById('pdfc-page-count').textContent = pdf.numPages;
+        document.getElementById('pdfc-result').classList.add('hidden');
+        document.getElementById('pdfc-progress-wrap').classList.add('hidden');
+        pdfcDropzone.classList.add('hidden');
+        pdfcWorkspace.classList.remove('hidden');
+      } catch (err) {
+        console.error(err);
+        showToast('PDF load nahi ho saki. Password-protected hai to Unlock PDF tab use karein.', 'error');
+      }
+    }
+
+    pdfcInput.addEventListener('change', e => handlePdfcFile(e.target.files[0]));
+    setupDropzone(pdfcDropzone, files => handlePdfcFile(files[0]));
+
+    document.getElementById('pdfc-reset-btn').addEventListener('click', () => {
+      pdfcInput.value = '';
+      pdfcWorkspace.classList.add('hidden');
+      pdfcDropzone.classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.pdfc-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('pdfc-target-size').value = btn.dataset.val;
+        document.getElementById('pdfc-target-unit').value = btn.dataset.unit;
+      });
+    });
+
+    document.getElementById('pdfc-start-btn').addEventListener('click', async () => {
+      if (!pdfcState.arrayBuffer) return;
+      const targetBytes = toBytes(
+        document.getElementById('pdfc-target-size').value,
+        document.getElementById('pdfc-target-unit').value
+      );
+      if (!targetBytes) {
+        showToast('Valid target size dalein.', 'error');
+        return;
+      }
+
+      const progressWrap = document.getElementById('pdfc-progress-wrap');
+      const progressBar = document.getElementById('pdfc-progress-bar');
+      const progressPct = document.getElementById('pdfc-progress-pct');
+      const progressLabel = document.getElementById('pdfc-progress-label');
+      progressWrap.classList.remove('hidden');
+      document.getElementById('pdfc-result').classList.add('hidden');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = await pdfjsLib.getDocument({ data: pdfcState.arrayBuffer.slice(0) }).promise;
+
+        // Calculate scale/quality dynamically based on target bytes per page
+        const bytesPerPage = targetBytes / pdf.numPages;
+        let quality = 0.72;
+        let scale = 1.4;
+        if (bytesPerPage < 40 * 1024) {
+          quality = 0.32; scale = 0.9;
+        } else if (bytesPerPage < 90 * 1024) {
+          quality = 0.45; scale = 1.05;
+        } else if (bytesPerPage < 180 * 1024) {
+          quality = 0.6; scale = 1.25;
+        } else if (bytesPerPage < 350 * 1024) {
+          quality = 0.72; scale = 1.5;
+        } else {
+          quality = 0.85; scale = 1.75;
+        }
+
+        let doc = null;
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const pct = Math.round(((i - 1) / pdf.numPages) * 100);
+          progressLabel.textContent = `Page ${i} / ${pdf.numPages} compress ho raha hai...`;
+          progressBar.style.width = `${pct}%`;
+          progressPct.textContent = `${pct}%`;
+
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const imgData = canvas.toDataURL('image/jpeg', quality);
+          const orientation = viewport.width > viewport.height ? 'l' : 'p';
+
+          if (!doc) {
+            doc = new jsPDF({ orientation, unit: 'pt', format: [viewport.width, viewport.height], compress: true });
+          } else {
+            doc.addPage([viewport.width, viewport.height], orientation);
+          }
+          doc.addImage(imgData, 'JPEG', 0, 0, viewport.width, viewport.height, undefined, 'FAST');
+        }
+
+        const outBlob = doc.output('blob');
+        pdfcState.outputBlob = outBlob;
+
+        progressBar.style.width = '100%';
+        progressPct.textContent = '100%';
+        progressLabel.textContent = 'Done!';
+
+        document.getElementById('pdfc-final-size').textContent = formatBytes(outBlob.size);
+        const savedPct = Math.round((1 - outBlob.size / pdfcState.file.size) * 100);
+        document.getElementById('pdfc-final-diff').textContent =
+          savedPct >= 0 ? `(${savedPct}% chhota)` : `(Original se bada)`;
+        document.getElementById('pdfc-result').classList.remove('hidden');
+        showToast('PDF compress ho gayi!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('PDF compress karte waqt error aaya.', 'error');
+      }
+    });
+
+    document.getElementById('pdfc-download-btn').addEventListener('click', () => {
+      if (!pdfcState.outputBlob) return;
+      const baseName = pdfcState.file.name.replace(/\.pdf$/i, '');
+      downloadBlob(pdfcState.outputBlob, `${baseName}-compressed.pdf`);
+    });
+
+    // ------------------------------------------------------------
+    // TAB 3: Unlock PDF (Password Remover)
+    // ------------------------------------------------------------
+    const unlockState = { file: null, arrayBuffer: null, outputBlob: null };
+    const unlockDropzone = document.getElementById('unlock-dropzone');
+    const unlockInput = document.getElementById('unlock-input');
+    const unlockWorkspace = document.getElementById('unlock-workspace');
+    const unlockPwdInput = document.getElementById('unlock-password');
+    const unlockError = document.getElementById('unlock-error');
+
+    async function handleUnlockFile(file) {
+      if (!file || file.type !== 'application/pdf') {
+        showToast('Kripya sahi PDF file chunein.', 'error');
+        return;
+      }
+      unlockState.file = file;
+      unlockState.arrayBuffer = await file.arrayBuffer();
+      unlockState.outputBlob = null;
+
+      document.getElementById('unlock-orig-name').textContent = file.name;
+      document.getElementById('unlock-orig-size').textContent = formatBytes(file.size);
+      unlockPwdInput.value = '';
+      unlockError.classList.add('hidden');
+      document.getElementById('unlock-result').classList.add('hidden');
+      document.getElementById('unlock-progress-wrap').classList.add('hidden');
+      unlockDropzone.classList.add('hidden');
+      unlockWorkspace.classList.remove('hidden');
+    }
+
+    unlockInput.addEventListener('change', e => handleUnlockFile(e.target.files[0]));
+    setupDropzone(unlockDropzone, files => handleUnlockFile(files[0]));
+
+    document.getElementById('unlock-reset-btn').addEventListener('click', () => {
+      unlockInput.value = '';
+      unlockWorkspace.classList.add('hidden');
+      unlockDropzone.classList.remove('hidden');
+    });
+
+    document.getElementById('unlock-toggle-pwd').addEventListener('click', () => {
+      const isPwd = unlockPwdInput.type === 'password';
+      unlockPwdInput.type = isPwd ? 'text' : 'password';
+      document.getElementById('unlock-eye-open').classList.toggle('hidden', isPwd);
+      document.getElementById('unlock-eye-closed').classList.toggle('hidden', !isPwd);
+    });
+
+    document.getElementById('unlock-start-btn').addEventListener('click', async () => {
+      if (!unlockState.arrayBuffer) return;
+      const password = unlockPwdInput.value;
+      unlockError.classList.add('hidden');
+      document.getElementById('unlock-result').classList.add('hidden');
+
+      const progressWrap = document.getElementById('unlock-progress-wrap');
+      const progressBar = document.getElementById('unlock-progress-bar');
+      const progressPct = document.getElementById('unlock-progress-pct');
+      const progressLabel = document.getElementById('unlock-progress-label');
+
+      try {
+        const loadingTask = pdfjsLib.getDocument({
+          data: unlockState.arrayBuffer.slice(0),
+          password: password,
+        });
+        const pdf = await loadingTask.promise;
+
+        progressWrap.classList.remove('hidden');
+        const { jsPDF } = window.jspdf;
+        let doc = null;
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const pct = Math.round(((i - 1) / pdf.numPages) * 100);
+          progressLabel.textContent = `Page ${i} / ${pdf.numPages} unlock ho raha hai...`;
+          progressBar.style.width = `${pct}%`;
+          progressPct.textContent = `${pct}%`;
+
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 1.8 });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const imgData = canvas.toDataURL('image/jpeg', 0.92);
+          const orientation = viewport.width > viewport.height ? 'l' : 'p';
+
+          if (!doc) {
+            doc = new jsPDF({ orientation, unit: 'pt', format: [viewport.width, viewport.height], compress: true });
+          } else {
+            doc.addPage([viewport.width, viewport.height], orientation);
+          }
+          doc.addImage(imgData, 'JPEG', 0, 0, viewport.width, viewport.height, undefined, 'FAST');
+        }
+
+        unlockState.outputBlob = doc.output('blob');
+        progressBar.style.width = '100%';
+        progressPct.textContent = '100%';
+        progressLabel.textContent = 'Done!';
+        document.getElementById('unlock-final-pages').textContent = pdf.numPages;
+        document.getElementById('unlock-result').classList.remove('hidden');
+        showToast('PDF ka password successfully hat gaya!', 'success');
+      } catch (err) {
+        console.error(err);
+        progressWrap.classList.add('hidden');
+        if (err && (err.name === 'PasswordException' || (err.message && err.message.toLowerCase().includes('password')))) {
+          unlockError.textContent = 'Galat password! Kripya sahi password dalein aur dubara koshish karein.';
+        } else {
+          unlockError.textContent = 'PDF unlock karne me dikkat aayi. Kripya file aur password check karein.';
+        }
+        unlockError.classList.remove('hidden');
+        showToast('Password galat hai ya file open nahi hui.', 'error');
+      }
+    });
+
+    document.getElementById('unlock-download-btn').addEventListener('click', () => {
+      if (!unlockState.outputBlob) return;
+      const baseName = unlockState.file.name.replace(/\.pdf$/i, '');
+      downloadBlob(unlockState.outputBlob, `${baseName}-unlocked.pdf`);
+    });
+
+    // ------------------------------------------------------------
+    // TAB 4: Photo to PDF
+    // ------------------------------------------------------------
+    let p2pImages = [];
+    const p2pDropzone = document.getElementById('p2p-dropzone');
+    const p2pInput = document.getElementById('p2p-input');
+    const p2pWorkspace = document.getElementById('p2p-workspace');
+    const p2pList = document.getElementById('p2p-list');
+
+    function renderP2pList() {
+      document.getElementById('p2p-count').textContent = p2pImages.length;
+      if (p2pImages.length === 0) {
+        p2pWorkspace.classList.add('hidden');
+        return;
+      }
+      p2pWorkspace.classList.remove('hidden');
+      p2pList.innerHTML = '';
+
+      p2pImages.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2 flex flex-col gap-2';
+        card.innerHTML = `
+          <div class="relative aspect-[4/3] bg-white rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center">
+            <img src="${item.url}" alt="${item.name}" class="w-full h-full object-contain" />
+            <span class="absolute top-1 left-1 bg-slate-900/75 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">${idx + 1}</span>
+          </div>
+          <p class="text-[11px] font-medium text-slate-700 truncate">${item.name}</p>
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex gap-1">
+              <button type="button" data-idx="${idx}" data-dir="-1" class="p2p-move px-2 py-1 text-xs bg-white border border-slate-200 rounded-md hover:bg-slate-100 disabled:opacity-40" ${idx === 0 ? 'disabled' : ''}>←</button>
+              <button type="button" data-idx="${idx}" data-dir="1" class="p2p-move px-2 py-1 text-xs bg-white border border-slate-200 rounded-md hover:bg-slate-100 disabled:opacity-40" ${idx === p2pImages.length - 1 ? 'disabled' : ''}>→</button>
+            </div>
+            <button type="button" data-idx="${idx}" class="p2p-remove px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 rounded-md">Hatao</button>
+          </div>
+        `;
+        p2pList.appendChild(card);
+      });
+
+      p2pList.querySelectorAll('.p2p-move').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.idx, 10);
+          const d = parseInt(btn.dataset.dir, 10);
+          const target = i + d;
+          if (target < 0 || target >= p2pImages.length) return;
+          const temp = p2pImages[i];
+          p2pImages[i] = p2pImages[target];
+          p2pImages[target] = temp;
+          renderP2pList();
+        });
+      });
+
+      p2pList.querySelectorAll('.p2p-remove').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = parseInt(btn.dataset.idx, 10);
+          p2pImages.splice(i, 1);
+          renderP2pList();
+        });
+      });
+    }
+
+    function addP2pFiles(fileList) {
+      Array.from(fileList).forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            p2pImages.push({ name: file.name, url: e.target.result, img });
+            renderP2pList();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    p2pInput.addEventListener('change', e => addP2pFiles(e.target.files));
+    setupDropzone(p2pDropzone, files => addP2pFiles(files));
+
+    document.getElementById('p2p-clear-btn').addEventListener('click', () => {
+      p2pImages = [];
+      p2pInput.value = '';
+      renderP2pList();
+    });
+
+    document.getElementById('p2p-convert-btn').addEventListener('click', () => {
+      if (p2pImages.length === 0) return;
+      try {
+        const { jsPDF } = window.jspdf;
+        const pageSizeMode = document.getElementById('p2p-page-size').value;
+        const targetBytes = toBytes(
+          document.getElementById('p2p-target-size').value,
+          document.getElementById('p2p-target-unit').value
+        );
+
+        let quality = 0.85;
+        if (targetBytes) {
+          const perPage = targetBytes / p2pImages.length;
+          if (perPage < 60 * 1024) quality = 0.4;
+          else if (perPage < 150 * 1024) quality = 0.6;
+          else quality = 0.78;
+        }
+
+        let doc = null;
+
+        p2pImages.forEach((item, idx) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = item.img.width;
+          canvas.height = item.img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(item.img, 0, 0);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+          if (pageSizeMode === 'fit') {
+            const orient = item.img.width > item.img.height ? 'l' : 'p';
+            if (idx === 0) {
+              doc = new jsPDF({ orientation: orient, unit: 'pt', format: [item.img.width, item.img.height] });
+            } else {
+              doc.addPage([item.img.width, item.img.height], orient);
+            }
+            doc.addImage(dataUrl, 'JPEG', 0, 0, item.img.width, item.img.height, undefined, 'FAST');
+          } else {
+            // Standard A4 (595.28 x 841.89 pt)
+            const a4W = 595.28;
+            const a4H = 841.89;
+            const margin = 20;
+            if (idx === 0) {
+              doc = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
+            } else {
+              doc.addPage('a4', 'p');
+            }
+            const maxW = a4W - margin * 2;
+            const maxH = a4H - margin * 2;
+            const ratio = Math.min(maxW / item.img.width, maxH / item.img.height);
+            const drawW = item.img.width * ratio;
+            const drawH = item.img.height * ratio;
+            const x = (a4W - drawW) / 2;
+            const y = (a4H - drawH) / 2;
+            doc.addImage(dataUrl, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+          }
+        });
+
+        doc.save('doctool-photos.pdf');
+        showToast('PDF ready hai aur download ho rahi hai!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('PDF banate waqt error aaya.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
